@@ -10,7 +10,7 @@ export interface ProcessingResult {
 export async function processFile(
   file: File,
   onProgress: (progress: number) => void,
-  options?: { gyaVariant?: 'gya' | 'jnya' }
+  options?: { gyaVariant?: 'gya' | 'jnya'; customDictionary?: Record<string, string>; casing?: 'title' | 'lower' | 'upper' }
 ): Promise<ProcessingResult> {
   return new Promise((resolve, reject) => {
     const extension = file.name.split('.').pop()?.toLowerCase();
@@ -65,7 +65,7 @@ export async function processFile(
   });
 }
 
-async function processBatch(data: any[], onProgress: (p: number) => void, options?: { gyaVariant?: 'gya' | 'jnya' }): Promise<any[]> {
+async function processBatch(data: any[], onProgress: (p: number) => void, options?: { gyaVariant?: 'gya' | 'jnya'; customDictionary?: Record<string, string>; casing?: 'title' | 'lower' | 'upper' }): Promise<any[]> {
   const processed = [];
   const total = data.length;
   const chunkSize = 250;

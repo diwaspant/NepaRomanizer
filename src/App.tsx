@@ -1,6 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { UploadCloud, FileSpreadsheet, FileText, CheckCircle2, Download, Cloud, AlertCircle, RefreshCw, Copy, Check } from 'lucide-react';
+import { UploadCloud, FileSpreadsheet, FileText, CheckCircle2, Download, AlertCircle, RefreshCw, Copy, Check, Plus, Trash2, Settings2 } from 'lucide-react';
 import { processFile, generateDownloadableFile, ProcessingResult } from './lib/fileProcessor';
 import { transliterate } from './lib/transliterator';
 
@@ -10,7 +10,6 @@ export default function App() {
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<ProcessingResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showCloudToast, setShowCloudToast] = useState(false);
   
   // Quick Translate State
   const [quickInput, setQuickInput] = useState('');
@@ -18,11 +17,35 @@ export default function App() {
   const [copied, setCopied] = useState(false);
   const [gyaVariant, setGyaVariant] = useState<'gya' | 'jnya'>('gya');
 
+  // Custom Dictionary State
+  const [customDictionary, setCustomDictionary] = useState<Record<string, string>>({});
+  const [newNep, setNewNep] = useState('');
+  const [newEng, setNewEng] = useState('');
+  
+  // Casing State
+  const [casing, setCasing] = useState<'title' | 'lower' | 'upper'>('title');
+
+  const handleAddCustom = () => {
+    if (newNep.trim() && newEng.trim()) {
+      setCustomDictionary(prev => ({...prev, [newNep.trim()]: newEng.trim()}));
+      setNewNep('');
+      setNewEng('');
+    }
+  };
+
+  const handleRemoveCustom = (key: string) => {
+    setCustomDictionary(prev => {
+      const next = {...prev};
+      delete next[key];
+      return next;
+    });
+  };
+
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setQuickOutput(transliterate(quickInput, { gyaVariant }));
-  }, [quickInput, gyaVariant]);
+    setQuickOutput(transliterate(quickInput, { gyaVariant, customDictionary, casing }));
+  }, [quickInput, gyaVariant, customDictionary, casing]);
 
   const handleCopy = () => {
     if (quickOutput) {
@@ -69,7 +92,7 @@ export default function App() {
     setError(null);
     
     try {
-      const processedData = await processFile(file, (p) => setProgress(p), { gyaVariant });
+      const processedData = await processFile(file, (p) => setProgress(p), { gyaVariant, customDictionary, casing });
       setResult(processedData);
     } catch (err: any) {
       setError(err.message || "An error occurred during processing.");
@@ -82,11 +105,6 @@ export default function App() {
     if (!file || !result) return;
     const isCsv = file.name.toLowerCase().endsWith('.csv');
     generateDownloadableFile(result.data, file.name, isCsv);
-  };
-
-  const handleCloudSave = () => {
-    setShowCloudToast(true);
-    setTimeout(() => setShowCloudToast(false), 4000);
   };
 
   const reset = () => {
@@ -118,22 +136,34 @@ export default function App() {
               </p>
             </div>
           </div>
-          <div className="flex gap-4 items-center">
+          <div className="flex flex-wrap gap-4 items-center justify-end">
             <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border-2 border-[#1D1D1B] shadow-[2px_2px_0px_#1D1D1B]">
-              <span className="text-[10px] sm:text-xs font-black uppercase">ज्ञ =</span>
-              <button
-                onClick={() => setGyaVariant('gya')}
-                className={`text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded transition-colors ${gyaVariant === 'gya' ? 'bg-[#FF6B6B] text-white' : 'text-gray-500 hover:bg-gray-100'}`}
-              >
-                Gya
-              </button>
-              <button
-                onClick={() => setGyaVariant('jnya')}
-                className={`text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded transition-colors ${gyaVariant === 'jnya' ? 'bg-[#FF6B6B] text-white' : 'text-gray-500 hover:bg-gray-100'}`}
-              >
-                Jny
-              </button>
+              <span className="text-[10px] sm:text-xs font-black uppercase text-gray-500">Case:</span>
+              <div className="flex gap-1">
+                <button onClick={() => setCasing('title')} className={`text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded transition-colors ${casing === 'title' ? 'bg-[#1D1D1B] text-white' : 'text-gray-500 hover:bg-gray-100'}`}>Title</button>
+                <button onClick={() => setCasing('upper')} className={`text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded transition-colors ${casing === 'upper' ? 'bg-[#1D1D1B] text-white' : 'text-gray-500 hover:bg-gray-100'}`}>Upper</button>
+                <button onClick={() => setCasing('lower')} className={`text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded transition-colors ${casing === 'lower' ? 'bg-[#1D1D1B] text-white' : 'text-gray-500 hover:bg-gray-100'}`}>Lower</button>
+              </div>
             </div>
+
+            <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border-2 border-[#1D1D1B] shadow-[2px_2px_0px_#1D1D1B]">
+              <span className="text-[10px] sm:text-xs font-black uppercase text-gray-500">ज्ञ =</span>
+              <div className="flex gap-1">
+                <button
+                  onClick={() => setGyaVariant('gya')}
+                  className={`text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded transition-colors ${gyaVariant === 'gya' ? 'bg-[#FF6B6B] text-white' : 'text-gray-500 hover:bg-gray-100'}`}
+                >
+                  Gya
+                </button>
+                <button
+                  onClick={() => setGyaVariant('jnya')}
+                  className={`text-[10px] sm:text-xs font-black uppercase px-2 py-1 rounded transition-colors ${gyaVariant === 'jnya' ? 'bg-[#FF6B6B] text-white' : 'text-gray-500 hover:bg-gray-100'}`}
+                >
+                  Jny
+                </button>
+              </div>
+            </div>
+            
             <div className="px-4 py-2 bg-[#FFE66D] border-2 border-[#1D1D1B] rounded-full text-[10px] sm:text-xs font-black uppercase flex items-center gap-2 whitespace-nowrap shadow-[2px_2px_0px_#1D1D1B]">
               <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> Offline Mode
             </div>
@@ -184,6 +214,65 @@ export default function App() {
                 >
                   {copied ? <><Check className="w-5 h-5"/> COPIED!</> : <><Copy className="w-5 h-5"/> COPY TO CLIPBOARD</>}
                 </button>
+              </div>
+            </div>
+
+            <div className="bg-white p-8 rounded-3xl border-2 border-[#1D1D1B] shadow-[8px_8px_0px_#FFE66D] flex flex-col">
+              <h2 className="text-xl font-black mb-6 flex items-center gap-2 text-[#1D1D1B]">
+                <span className="w-8 h-8 rounded-lg bg-[#4ECDC4] flex items-center justify-center text-white text-xs">
+                  <Settings2 className="w-4 h-4" />
+                </span>
+                Custom Overrides
+              </h2>
+              
+              <div className="space-y-4">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Nepali (e.g. राम)"
+                    value={newNep}
+                    onChange={(e) => setNewNep(e.target.value)}
+                    className="flex-1 min-w-0 p-3 bg-[#F7F7F7] border-2 border-gray-200 rounded-xl text-sm font-bold focus:border-[#4ECDC4] focus:outline-none transition-colors"
+                  />
+                  <input
+                    type="text"
+                    placeholder="English (e.g. Rama)"
+                    value={newEng}
+                    onChange={(e) => setNewEng(e.target.value)}
+                    className="flex-1 min-w-0 p-3 bg-[#F7F7F7] border-2 border-gray-200 rounded-xl text-sm font-bold focus:border-[#4ECDC4] focus:outline-none transition-colors"
+                  />
+                  <button
+                    onClick={handleAddCustom}
+                    disabled={!newNep.trim() || !newEng.trim()}
+                    className="p-3 bg-[#1D1D1B] text-white rounded-xl border-2 border-[#1D1D1B] hover:bg-[#FF6B6B] hover:border-[#FF6B6B] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center shrink-0"
+                  >
+                    <Plus className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {Object.keys(customDictionary).length > 0 ? (
+                  <div className="mt-4 flex flex-col gap-2 max-h-[150px] overflow-y-auto pr-2 custom-scrollbar">
+                    {Object.entries(customDictionary).map(([nep, eng]) => (
+                      <div key={nep} className="flex items-center justify-between p-3 bg-[#E0F9F8] border-2 border-[#4ECDC4] rounded-xl">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <span className="font-bold text-[#1D1D1B] truncate">{nep}</span>
+                          <span className="text-[#1D1D1B] opacity-50 text-xs">→</span>
+                          <span className="font-bold text-[#4ECDC4] truncate">{eng}</span>
+                        </div>
+                        <button
+                          onClick={() => handleRemoveCustom(nep)}
+                          className="text-[#FF6B6B] hover:text-red-700 transition-colors p-1"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-4 p-4 text-center border-2 border-dashed border-gray-200 rounded-xl text-xs font-bold text-gray-400">
+                    No custom overrides defined yet.
+                  </div>
+                )}
               </div>
             </div>
             
@@ -344,14 +433,6 @@ export default function App() {
                           <Download className="w-5 h-5" />
                           Save to Device
                         </button>
-                        
-                        <button
-                          onClick={handleCloudSave}
-                          className="w-full sm:w-auto px-8 py-4 text-xs font-black uppercase text-[#1D1D1B] bg-white rounded-xl transition-transform border-2 border-[#1D1D1B] shadow-[4px_4px_0px_#1D1D1B] hover:translate-y-[-2px] flex items-center justify-center gap-2 relative overflow-hidden"
-                        >
-                          <Cloud className="w-5 h-5" />
-                          Save to Cloud Storage
-                        </button>
                       </div>
 
                       <div className="mt-12 pt-8 border-t-2 border-dashed border-gray-200">
@@ -383,25 +464,6 @@ export default function App() {
         </footer>
 
       </div>
-
-      {/* Cloud Integration Toast */}
-      <AnimatePresence>
-        {showCloudToast && (
-          <motion.div
-            initial={{ opacity: 0, y: 50, x: '-50%' }}
-            animate={{ opacity: 1, y: 0, x: '-50%' }}
-            exit={{ opacity: 0, y: 50, x: '-50%' }}
-            className="fixed bottom-8 left-1/2 bg-[#1D1D1B] text-white px-6 py-5 rounded-2xl border-2 border-[#FFE66D] shadow-[8px_8px_0px_#FFE66D] flex items-center gap-4 z-50 min-w-max"
-          >
-            <AlertCircle className="w-6 h-6 text-[#FFE66D] shrink-0" />
-            <div className="font-bold text-sm">
-              <p className="uppercase tracking-wide mb-1 text-[#FFE66D]">Cloud Integration Required</p>
-              <p className="text-gray-300 font-normal">OAuth setup needed. Strict privacy enforced.</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
     </div>
   );
 }

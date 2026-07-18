@@ -23,9 +23,16 @@ const matras: Record<string, string> = {
 
 export interface TransliterateOptions {
   gyaVariant?: 'gya' | 'jnya';
+  customDictionary?: Record<string, string>;
+  casing?: 'title' | 'lower' | 'upper';
 }
 
 export function transliterateWord(word: string, options?: TransliterateOptions): string {
+  // Use custom dictionary overrides first
+  if (options?.customDictionary && options.customDictionary[word]) {
+    return options.customDictionary[word];
+  }
+
   // Use embedded local dictionary first
   if (commonNamesDict[word]) {
     let dictResult = commonNamesDict[word];
@@ -76,9 +83,20 @@ export function transliterateWord(word: string, options?: TransliterateOptions):
 
 export function transliterate(text: string, options?: TransliterateOptions): string {
   if (!text) return "";
-  return text.split(/(\\s+)/).map(part => {
+  let result = text.split(/(\s+)/).map(part => {
     // If it's just whitespace, return as is
-    if (/^\\s+$/.test(part)) return part;
+    if (/^\s+$/.test(part)) return part;
     return transliterateWord(part, options);
   }).join("");
+
+  if (options?.casing === 'lower') {
+    return result.toLowerCase();
+  } else if (options?.casing === 'upper') {
+    return result.toUpperCase();
+  } else if (options?.casing === 'title' || options?.casing === undefined) {
+    // Title Case: Capitalize first letter of every word (separated by space or hyphen)
+    // Make the rest lowercase to ensure proper title casing
+    return result.toLowerCase().replace(/(?:^|[\s-])\S/g, match => match.toUpperCase());
+  }
+  return result;
 }
