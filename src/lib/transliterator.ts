@@ -83,9 +83,27 @@ export function transliterateWord(word: string, options?: TransliterateOptions):
 
 export function transliterate(text: string, options?: TransliterateOptions): string {
   if (!text) return "";
-  let result = text.split(/(\s+)/).map(part => {
-    // If it's just whitespace, return as is
-    if (/^\s+$/.test(part)) return part;
+  
+  let result = text;
+  
+  // Combine custom dictionary and common dictionary
+  const dict = { ...commonNamesDict, ...(options?.customDictionary || {}) };
+  
+  // Replace dictionary words before splitting
+  for (const [key, value] of Object.entries(dict)) {
+    let finalValue = value;
+    if (options?.gyaVariant === 'jnya') {
+       finalValue = finalValue.replace(/Gy/g, 'Jny').replace(/gy/g, 'jny');
+    }
+    const escapedKey = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+    // Ensure the match is bounded by non-Devanagari characters or string boundaries
+    const regex = new RegExp(`(?<![\\u0900-\\u097F])${escapedKey}(?![\\u0900-\\u097F])`, 'g');
+    result = result.replace(regex, finalValue);
+  }
+
+  result = result.split(/([^\u0900-\u0963\u0970-\u097F]+)/).map(part => {
+    // If it consists entirely of non-Devanagari letters, return as is
+    if (/^[^\u0900-\u0963\u0970-\u097F]+$/.test(part)) return part;
     return transliterateWord(part, options);
   }).join("");
 
@@ -94,9 +112,9 @@ export function transliterate(text: string, options?: TransliterateOptions): str
   } else if (options?.casing === 'upper') {
     return result.toUpperCase();
   } else if (options?.casing === 'title' || options?.casing === undefined) {
-    // Title Case: Capitalize first letter of every word (separated by space or hyphen)
+    // Title Case: Capitalize first letter of every word (separated by space, hyphen, or dot)
     // Make the rest lowercase to ensure proper title casing
-    return result.toLowerCase().replace(/(?:^|[\s-])\S/g, match => match.toUpperCase());
+    return result.toLowerCase().replace(/(?:^|[\s.-])\S/g, match => match.toUpperCase());
   }
   return result;
 }

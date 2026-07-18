@@ -101,6 +101,14 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    // If a file was already successfully processed, re-process it automatically when settings change
+    if (file && result && !isProcessing) {
+      startProcessing();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gyaVariant, casing, customDictionary]);
+
   const handleDownload = () => {
     if (!file || !result) return;
     const isCsv = file.name.toLowerCase().endsWith('.csv');

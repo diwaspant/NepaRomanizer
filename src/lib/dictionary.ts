@@ -45,5 +45,6 @@ export const commonNamesDict: Record<string, string> = {
   "पाण्डे": "Pandey",
   "बिष्ट": "Bista",
   "सुब्बा": "Subba",
-  "यज्ञ": "Yagya"
+  "यज्ञ": "Yagya",
+"के.सी.": "K.C.",  
 };
