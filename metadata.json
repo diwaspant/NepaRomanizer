@@ -1,0 +1,6 @@
+{
+  "name": "NepaRomanizer Batch",
+  "description": "Offline-first batch processing tool for translating Nepali names and text to Romanized English. Features a local dictionary and strict data privacy, supporting Excel and CSV formats.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
